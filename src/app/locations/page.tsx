@@ -1,30 +1,33 @@
 import { locationService } from '@/services/location.service';
 import Link from 'next/link';
 import { Metadata } from 'next';
+import { absoluteUrl, SITE_NAME } from '@/lib/seo';
 
 // Always render with fresh data from the API (listings change frequently).
 export const dynamic = 'force-dynamic';
 
 export async function generateMetadata(): Promise<Metadata> {
-    const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://roomboy.com';
-    const url = `${baseUrl}/locations`;
+    const url = absoluteUrl('/locations');
+    // The root layout's title template appends " | Roomboy".
+    const title = 'Browse Locations';
+    const description = 'Explore properties in various locations. Find housing in your preferred city or state.';
 
     return {
-        title: 'Browse Locations | Roomboy',
-        description: 'Explore properties in various locations. Find housing in your preferred city or state.',
+        title,
+        description,
         alternates: {
             canonical: url,
         },
         openGraph: {
-            title: 'Browse Locations | Roomboy',
-            description: 'Explore properties in various locations. Find housing in your preferred city or state.',
-            url: url,
+            title: `${title} | ${SITE_NAME}`,
+            description,
+            url,
             type: 'website',
-            siteName: 'Roomboy',
+            siteName: SITE_NAME,
         },
         twitter: {
             card: 'summary_large_image',
-            title: 'Browse Locations | Roomboy',
+            title: `${title} | ${SITE_NAME}`,
             description: 'Explore properties in various locations.',
         },
     };

@@ -1,6 +1,9 @@
 // src/lib/api.ts
+import { publicEnv } from '@/lib/public-env';
+
 // Base URL of the roomboy-api public endpoints, e.g. https://api.example.com/api/v1/public
-const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1/public').replace(/\/+$/, '');
+// (validated: required and https in production, see public-env.ts).
+const API_BASE_URL = publicEnv.apiUrl;
 
 interface ApiRequestOptions extends RequestInit {
     timeout?: number;

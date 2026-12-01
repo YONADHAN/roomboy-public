@@ -1,5 +1,10 @@
-/** Absolute site URL used for canonical links, sitemap and Open Graph (no trailing slash). */
-export const SITE_URL = (process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000').replace(/\/+$/, '');
+import { publicEnv } from '@/lib/public-env';
+
+/**
+ * Absolute site URL used for canonical links, sitemap and Open Graph (no trailing slash).
+ * Validated: production requires an https public domain (see public-env.ts).
+ */
+export const SITE_URL = publicEnv.siteUrl;
 
 export const SITE_NAME = 'Roomboy';
 

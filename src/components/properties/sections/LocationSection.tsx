@@ -49,9 +49,9 @@ export const LocationSection: React.FC<Props> = ({ viewModel }) => {
                             marginHeight={0}
                             marginWidth={0}
                             src={`https://www.openstreetmap.org/export/embed.html?bbox=${(Number(lng) - 0.01).toFixed(6)}%2C${(Number(lat) - 0.01).toFixed(6)}%2C${(Number(lng) + 0.01).toFixed(6)}%2C${(Number(lat) + 0.01).toFixed(6)}&layer=mapnik&marker=${Number(lat).toFixed(6)}%2C${Number(lng).toFixed(6)}`}
-                            style={{ border: 0 }}
                             title="Property Location"
-                            className="absolute inset-0 w-full h-full"
+                            // A class instead of an inline style attribute: the CSP allows no inline styles.
+                            className="absolute inset-0 w-full h-full border-0"
                         ></iframe>
                         {/* Attribution */}
                         <div className="absolute bottom-2 right-2 bg-white/90 px-2 py-1 text-[10px] rounded shadow-sm text-neutral-500">
