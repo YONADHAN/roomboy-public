@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect } from 'react';
 import { useContact } from '@/context/ContactContext';
 import { X, Phone, Mail, Globe, MessageCircle, ExternalLink, User, Facebook, Instagram } from 'lucide-react';
 
@@ -7,12 +7,27 @@ const FacebookIcon = Facebook;
 const InstagramIcon = Instagram;
 
 export const ContactModal: React.FC = () => {
-    const { isOpen, closeContact, contact, isLoading } = useContact();
+    const { isOpen, closeContact, contact, isLoading, hasError, retry } = useContact();
+
+    // Close with Escape.
+    useEffect(() => {
+        if (!isOpen) return;
+        const onKeyDown = (e: KeyboardEvent) => {
+            if (e.key === 'Escape') closeContact();
+        };
+        window.addEventListener('keydown', onKeyDown);
+        return () => window.removeEventListener('keydown', onKeyDown);
+    }, [isOpen, closeContact]);
 
     if (!isOpen) return null;
 
     return (
-        <div className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4">
+        <div
+            className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center p-0 sm:p-4"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="contact-modal-title"
+        >
             {/* Backdrop */}
             <div
                 className="absolute inset-0 bg-black/50 backdrop-blur-sm transition-opacity"
@@ -23,9 +38,10 @@ export const ContactModal: React.FC = () => {
             <div className="relative w-full sm:max-w-md bg-card rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden animate-in slide-in-from-bottom-10 fade-in duration-300 border border-border">
                 {/* Header */}
                 <div className="flex items-center justify-between p-4 border-b border-border">
-                    <h3 className="text-lg font-bold text-foreground">Contact Business</h3>
+                    <h3 id="contact-modal-title" className="text-lg font-bold text-foreground">Contact Business</h3>
                     <button
                         onClick={closeContact}
+                        aria-label="Close contact details"
                         className="p-2 -mr-2 text-muted-foreground hover:text-foreground rounded-full hover:bg-muted transition-colors"
                     >
                         <X size={20} />
@@ -48,7 +64,7 @@ export const ContactModal: React.FC = () => {
                                 </div>
                                 <div>
                                     <h2 className="text-xl font-bold text-foreground">{contact.displayName}</h2>
-                                    <p className="text-sm text-muted-foreground">{contact.description}</p>
+                                    {contact.description && <p className="text-sm text-muted-foreground">{contact.description}</p>}
                                 </div>
                             </div>
 
@@ -146,9 +162,20 @@ export const ContactModal: React.FC = () => {
                                 </a>
                             )}
                         </div>
+                    ) : hasError ? (
+                        <div className="text-center py-8 text-neutral-500 space-y-3">
+                            <p>Unable to load contact information.</p>
+                            <button
+                                type="button"
+                                onClick={retry}
+                                className="text-sm font-semibold text-indigo-600 hover:text-indigo-700"
+                            >
+                                Try again
+                            </button>
+                        </div>
                     ) : (
                         <div className="text-center py-8 text-neutral-500">
-                            Unable to load contact information.
+                            Contact details are not available yet. Please check back soon.
                         </div>
                     )}
                 </div>

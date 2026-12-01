@@ -30,7 +30,7 @@ export const PropertyHero: React.FC<Props> = ({ viewModel }) => {
                 {/* Header Section */}
                 <div className="mb-6">
                     <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 uppercase tracking-wide mb-4">
-                        {property.category}
+                        {String(property.attributes?.property_type ?? 'Property')}
                     </span>
 
                     <h1 className="text-3xl lg:text-4xl xl:text-5xl font-bold text-neutral-900 mb-4 tracking-tight leading-[1.1]">

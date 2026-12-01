@@ -1,7 +1,7 @@
 import React from 'react';
 import Link from 'next/link';
-import { MapPin, Image as ImageIcon, Bed, Bath, Home, Users, Zap } from 'lucide-react';
-import { PublicProperty } from '@/services/property.service';
+import { MapPin, Image as ImageIcon, Bed, Users, Zap } from 'lucide-react';
+import { PublicProperty, propertyPath } from '@/services/property.service';
 
 interface Props {
     property: PublicProperty;
@@ -18,15 +18,17 @@ export default function PropertyCard({ property }: Props) {
         ? attributes.preferred_tenants.join(', ')
         : attributes.preferred_tenants;
 
-    const formattedPrice = property.price.toLocaleString('en-IN', {
-        style: 'currency',
-        currency: 'INR',
-        maximumFractionDigits: 0
-    });
+    const formattedPrice = property.price > 0
+        ? property.price.toLocaleString('en-IN', {
+            style: 'currency',
+            currency: 'INR',
+            maximumFractionDigits: 0
+        })
+        : 'Price on request';
 
     return (
         <Link
-            href={`/properties/${property.propertyId}`}
+            href={propertyPath(property)}
             className="group block bg-card border border-border rounded-2xl overflow-hidden hover:shadow-xl transition-all duration-300 hover:-translate-y-1 h-full flex flex-col"
         >
             {/* Image Section */}

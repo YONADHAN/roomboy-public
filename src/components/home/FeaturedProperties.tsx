@@ -12,8 +12,14 @@ export default async function FeaturedProperties() {
 
     // getPublicProperties accepts generic params. 
     // Assuming backend returns sorted by latest.
-    const { data: properties } = await propertyService.getPublicProperties({});
-    const featured = properties.slice(0, 4);
+    // The homepage must still render if the API is temporarily unavailable.
+    const featured = await propertyService
+        .getPublicProperties({ limit: '4' })
+        .then((res) => res.data.slice(0, 4))
+        .catch((error: unknown) => {
+            console.error('Failed to load featured properties', error);
+            return [];
+        });
 
     if (featured.length === 0) return null;
 

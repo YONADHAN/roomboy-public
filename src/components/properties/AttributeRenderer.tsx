@@ -95,17 +95,18 @@ export const AttributeRenderer: React.FC<Props> = ({ attribute }) => {
                 </div>
             );
 
-        case AttributeType.YouTube:
+        case AttributeType.YouTube: {
+            if (typeof value !== 'string') return null;
             let videoId = '';
             try {
                 if (value.includes('youtube.com')) {
                     videoId = new URL(value).searchParams.get('v') || '';
                 } else if (value.includes('youtu.be')) {
-                    videoId = value.split('/').pop() || '';
+                    videoId = value.split('/').pop()?.split('?')[0] || '';
                 }
-            } catch (e) { console.warn('Invalid YouTube URL', value); }
+            } catch { console.warn('Invalid YouTube URL', value); }
 
-            if (!videoId) return null;
+            if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) return null;
 
             return (
                 <div className="rounded-2xl overflow-hidden bg-black aspect-video shadow-md">
@@ -119,6 +120,7 @@ export const AttributeRenderer: React.FC<Props> = ({ attribute }) => {
                     />
                 </div>
             );
+        }
 
         default:
             return null;

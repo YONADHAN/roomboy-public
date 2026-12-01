@@ -1,9 +1,13 @@
-import { api } from '@/lib/api';
+import { cache } from 'react';
+import { api, isNotFoundError } from '@/lib/api';
 
-// Public-safe property interface
+export type AttributeValue = string | number | boolean | string[];
+
+// Public-safe property interface (mirrors roomboy-api PublicPropertyDTO)
 export interface PublicProperty {
     _id: string;
-    propertyId: string; // Used as the URL identifier
+    propertyId: string;
+    slug: string; // Used as the URL identifier
     title: string;
     price: number;
     location: {
@@ -11,13 +15,26 @@ export interface PublicProperty {
         city: string;
     };
     mainImage: string;
-    images?: string[]; // Optional array of additional images
-    category: string;
+    images?: string[];
     coordinates?: {
         lat: number;
         lng: number;
     };
-    attributes: Record<string, any>; // Dynamic backend attributes
+    attributes: Record<string, AttributeValue>; // Dynamic backend attributes (active fields only)
+    createdAt?: string;
+    updatedAt?: string;
+}
+
+export interface PaginationMeta {
+    total: number;
+    page: number;
+    limit: number;
+    totalPages: number;
+}
+
+export interface PropertyListResponse {
+    data: PublicProperty[];
+    meta: PaginationMeta;
 }
 
 export interface FieldDefinition {
@@ -28,50 +45,60 @@ export interface FieldDefinition {
     options?: string[];
 }
 
+export type SearchParams = Record<string, string | string[] | undefined>;
+
+/** Path segment used in /properties/[slug] links (legacy documents fall back to propertyId). */
+export const propertyPath = (property: Pick<PublicProperty, 'slug' | 'propertyId'>) =>
+    `/properties/${encodeURIComponent(property.slug || property.propertyId)}`;
+
+const toQueryString = (searchParams?: SearchParams) => {
+    const params = new URLSearchParams();
+    Object.entries(searchParams ?? {}).forEach(([key, value]) => {
+        if (value === undefined || value === null || value === '') return;
+        if (Array.isArray(value)) {
+            value.forEach((v) => params.append(key, v));
+        } else {
+            params.append(key, value);
+        }
+    });
+    const query = params.toString();
+    return query ? `?${query}` : '';
+};
+
 export const propertyService = {
     /**
-     * Fetch field definitions for filters
+     * Fetch field definitions for filters. Revalidated every 5 minutes so that
+     * fields added in the admin dashboard appear without a redeploy.
      */
     getFieldDefinitions: async (entityType: string = 'property'): Promise<FieldDefinition[]> => {
-        return api.get<FieldDefinition[]>(`/field-definitions?entityType=${entityType}`, {
-            cache: 'force-cache'
+        return api.get<FieldDefinition[]>(`/field-definitions?entityType=${encodeURIComponent(entityType)}`, {
+            next: { revalidate: 300 },
         });
     },
+
     /**
      * Fetch public properties (optionally filtered by query params)
      * cache: 'no-store' ensures newly created properties show immediately
      */
-    getPublicProperties: async (
-        searchParams?: Record<string, string | string[] | undefined>
-    ): Promise<{ data: PublicProperty[]; meta: any }> => {
-        const params = new URLSearchParams();
-
-        if (searchParams) {
-            Object.entries(searchParams).forEach(([key, value]) => {
-                if (value === undefined || value === null) return;
-                if (Array.isArray(value)) {
-                    value.forEach(v => params.append(key, v));
-                } else {
-                    params.append(key, value);
-                }
-            });
-        }
-
-        const queryString = params.toString() ? `?${params.toString()}` : '';
-
-        const response = await api.get<{ data: PublicProperty[]; meta: any }>(`/properties${queryString}`, {
+    getPublicProperties: async (searchParams?: SearchParams): Promise<PropertyListResponse> => {
+        return api.get<PropertyListResponse>(`/properties${toQueryString(searchParams)}`, {
             cache: 'no-store',
         });
-        return response; // Return the full object { data, meta }
     },
 
     /**
-     * Fetch a single property by ID (mapped to 'slug' in URL)
+     * Fetch a single active property by slug (or legacy propertyId).
+     * Returns null when it does not exist or is not published.
+     * Wrapped in React `cache` so generateMetadata and the page share one request.
      */
-    getPropertyById: async (propertyId: string): Promise<PublicProperty> => {
-        // The backend endpoint /properties/slug/:slug handles propertyId lookup as well
-        return api.get<PublicProperty>(`/properties/slug/${propertyId}`, {
-            cache: 'no-store',
-        });
-    },
+    getPropertyBySlug: cache(async (slug: string): Promise<PublicProperty | null> => {
+        try {
+            return await api.get<PublicProperty>(`/properties/slug/${encodeURIComponent(slug)}`, {
+                cache: 'no-store',
+            });
+        } catch (error) {
+            if (isNotFoundError(error)) return null;
+            throw error;
+        }
+    }),
 };

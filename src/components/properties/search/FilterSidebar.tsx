@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { X } from 'lucide-react';
 import { FieldDefinition } from '@/services/property.service';
@@ -15,14 +15,18 @@ export default function FilterSidebar({ mobileOpen, setMobileOpen, fieldDefiniti
     const router = useRouter();
     const searchParams = useSearchParams();
 
-    // Local state for rent inputs
-    const [minRent, setMinRent] = useState(searchParams.get('min_rent') || '');
-    const [maxRent, setMaxRent] = useState(searchParams.get('max_rent') || '');
+    const urlMinRent = searchParams.get('min_rent') || '';
+    const urlMaxRent = searchParams.get('max_rent') || '';
 
-    useEffect(() => {
-        setMinRent(searchParams.get('min_rent') || '');
-        setMaxRent(searchParams.get('max_rent') || '');
-    }, [searchParams]);
+    // Local state for rent inputs, re-synced when the URL changes (back/forward, "clear filters").
+    const [minRent, setMinRent] = useState(urlMinRent);
+    const [maxRent, setMaxRent] = useState(urlMaxRent);
+    const [syncedRent, setSyncedRent] = useState({ min: urlMinRent, max: urlMaxRent });
+    if (syncedRent.min !== urlMinRent || syncedRent.max !== urlMaxRent) {
+        setSyncedRent({ min: urlMinRent, max: urlMaxRent });
+        setMinRent(urlMinRent);
+        setMaxRent(urlMaxRent);
+    }
 
     const updateFilterResult = (newParams: URLSearchParams) => {
         newParams.set('page', '1');
@@ -54,6 +58,7 @@ export default function FilterSidebar({ mobileOpen, setMobileOpen, fieldDefiniti
     };
 
     const applyRentFilter = () => {
+        if (minRent === urlMinRent && maxRent === urlMaxRent) return; // nothing changed
         const currentParams = new URLSearchParams(Array.from(searchParams.entries()));
 
         if (minRent) currentParams.set('min_rent', minRent);

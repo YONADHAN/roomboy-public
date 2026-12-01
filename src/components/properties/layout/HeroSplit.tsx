@@ -29,7 +29,7 @@ export const HeroSplit: React.FC<Props> = ({ viewModel }) => {
                 <div>
                     <div className="mb-3">
                         <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-bold bg-neutral-100 text-neutral-800 uppercase tracking-wide">
-                            {property.category}
+                            {String(property.attributes?.property_type ?? 'Property')}
                         </span>
                     </div>
                     <h1 className="text-3xl md:text-5xl font-bold text-neutral-900 mb-3 tracking-tight leading-tight">

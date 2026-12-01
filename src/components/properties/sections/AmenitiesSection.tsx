@@ -3,15 +3,14 @@
 import React from 'react';
 import { PropertyViewModel } from '@/models/property.view-model';
 import { SectionContainer } from '../layout/SectionContainer';
-import { Wifi, Zap, Wind, Tv, Shield, Box, Car, Monitor } from 'lucide-react';
-import { AttributeSection } from '@/config/attribute.config';
+import { Wifi, Zap, Wind, Tv, Shield, Box, Car, Monitor, type LucideIcon } from 'lucide-react';
 
 interface Props {
     viewModel: PropertyViewModel;
 }
 
 // Map common amenity keys to Lucide icons
-const ICON_MAP: Record<string, any> = {
+const ICON_MAP: Record<string, LucideIcon> = {
     'wifi': Wifi,
     'internet': Wifi,
     'ac': Wind,
@@ -35,7 +34,7 @@ export const AmenitiesSection: React.FC<Props> = ({ viewModel }) => {
     const rawAmenities = viewModel.core.attributes?.['amenities'];
 
     // Normalize into list of { label, icon }
-    let displayList: Array<{ label: string, icon?: any, key: string }> = [];
+    let displayList: Array<{ label: string, icon?: LucideIcon, key: string }> = [];
 
     // Strategy 1: Use computed section (if defined in config)
     if (amenitiesSection && amenitiesSection.attributes && amenitiesSection.attributes.length > 0) {
@@ -70,7 +69,7 @@ export const AmenitiesSection: React.FC<Props> = ({ viewModel }) => {
         <SectionContainer title="Amenities & Facilities">
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4">
                 {displayList.map((item) => {
-                    const Icon = item.icon;
+                    const Icon = item.icon ?? Box;
                     return (
                         <div key={item.key} className="flex flex-col items-center justify-center p-4 bg-neutral-50 rounded-xl hover:bg-neutral-100 transition-colors text-center shadow-sm border border-transparent hover:border-neutral-200">
                             <Icon size={24} className="text-neutral-700 mb-2" />

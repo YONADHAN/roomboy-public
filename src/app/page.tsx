@@ -6,9 +6,12 @@ import HowItWorks from '@/components/home/HowItWorks';
 import WhyRoomboy from '@/components/home/WhyRoomboy';
 import CallToAction from '@/components/home/CallToAction';
 
+// Always render with fresh data from the API (listings change frequently).
+export const dynamic = 'force-dynamic';
+
 export default function Home() {
   return (
-    <main className="min-h-screen bg-white">
+    <div className="min-h-screen bg-white dark:bg-neutral-950">
       <HeroSection />
       <TrustStrip />
       <FeaturedLocations />
@@ -16,6 +19,6 @@ export default function Home() {
       <HowItWorks />
       <WhyRoomboy />
       <CallToAction />
-    </main>
+    </div>
   );
 }

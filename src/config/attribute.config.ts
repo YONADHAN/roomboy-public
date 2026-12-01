@@ -12,7 +12,6 @@ import {
     Cigarette,
     Users,
     ClipboardList,
-    CheckCircle
 } from 'lucide-react';
 
 export enum AttributeSection {

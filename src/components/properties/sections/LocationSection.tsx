@@ -14,10 +14,10 @@ export const LocationSection: React.FC<Props> = ({ viewModel }) => {
     const attrs = core.attributes || {};
 
     // Resolve Coordinates: Check keys from core coordinates (preferred) or attributes
-    const lat = core.coordinates?.lat || attrs['latitude'] || (core.location as any)?.latitude;
-    const lng = core.coordinates?.lng || attrs['longitude'] || (core.location as any)?.longitude;
+    const lat = core.coordinates?.lat ?? Number(attrs['latitude']);
+    const lng = core.coordinates?.lng ?? Number(attrs['longitude']);
 
-    const hasCoordinates = lat && lng;
+    const hasCoordinates = Number.isFinite(lat) && Number.isFinite(lng) && !(lat === 0 && lng === 0);
 
     // Resolve Landmarks
     const rawLandmarks = attrs['nearby_landmarks'];

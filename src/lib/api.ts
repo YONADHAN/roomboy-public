@@ -1,10 +1,10 @@
-
 // src/lib/api.ts
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1/public';
+// Base URL of the roomboy-api public endpoints, e.g. https://api.example.com/api/v1/public
+const API_BASE_URL = (process.env.NEXT_PUBLIC_API_URL || 'http://localhost:5000/api/v1/public').replace(/\/+$/, '');
 
 interface ApiRequestOptions extends RequestInit {
     timeout?: number;
-    next?: any;
+    next?: { revalidate?: number | false; tags?: string[] };
 }
 
 export class ApiError extends Error {
@@ -19,21 +19,25 @@ export class ApiError extends Error {
     }
 }
 
+export const isNotFoundError = (error: unknown): boolean => error instanceof ApiError && error.status === 404;
+
 async function fetchWithTimeout(resource: string, options: ApiRequestOptions = {}): Promise<Response> {
     const { timeout = 8000, ...fetchOptions } = options;
     const controller = new AbortController();
     const id = setTimeout(() => controller.abort(), timeout);
 
     try {
-        const response = await fetch(`${API_BASE_URL}${resource}`, {
+        return await fetch(`${API_BASE_URL}${resource}`, {
             ...fetchOptions,
             signal: controller.signal,
             headers: {
-                'Content-Type': 'application/json',
+                Accept: 'application/json',
                 ...fetchOptions.headers,
             },
         });
-        return response;
+    } catch (error) {
+        const reason = error instanceof Error && error.name === 'AbortError' ? 'timed out' : 'failed';
+        throw new ApiError(`Request to ${resource} ${reason}`, 503, 'Service Unavailable');
     } finally {
         clearTimeout(id);
     }
@@ -44,16 +48,16 @@ export const api = {
         const response = await fetchWithTimeout(endpoint, { ...options, method: 'GET' });
 
         if (!response.ok) {
-            let errorMessage = 'An error occurred';
+            let errorMessage = response.statusText || 'An error occurred';
             try {
-                const errorData = await response.json();
-                errorMessage = errorData.message || response.statusText;
+                const errorData: { message?: string } = await response.json();
+                errorMessage = errorData.message || errorMessage;
             } catch {
-                errorMessage = response.statusText;
+                // Non-JSON error body: keep the status text.
             }
             throw new ApiError(errorMessage, response.status, response.statusText);
         }
 
-        return response.json();
+        return response.json() as Promise<T>;
     },
 };

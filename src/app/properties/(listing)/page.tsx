@@ -1,46 +1,60 @@
 
 // src/app/properties/page.tsx
-import { propertyService } from '@/services/property.service';
+import { propertyService, FieldDefinition, SearchParams } from '@/services/property.service';
 import Link from 'next/link';
+import type { Metadata } from 'next';
+import { absoluteUrl, humanizeSlug } from '@/lib/seo';
 import PropertyCard from '@/components/properties/PropertyCard';
 import SearchLayout from '@/components/properties/search/SearchLayout';
 import Pagination from '@/components/properties/search/Pagination';
 import { MapPin, Search } from 'lucide-react';
 
-export default async function PropertiesPage({
-    searchParams,
-}: {
-    searchParams: Promise<{ [key: string]: string | string[] | undefined }>
-}) {
+interface PageProps {
+    searchParams: Promise<SearchParams>;
+}
+
+const firstValue = (value: string | string[] | undefined) => (Array.isArray(value) ? value[0] : value);
+
+export async function generateMetadata({ searchParams }: PageProps): Promise<Metadata> {
+    const params = await searchParams;
+    const location = firstValue(params.location);
+    const page = Number(firstValue(params.page) ?? '1');
+    const place = location ? humanizeSlug(location) : null;
+
+    // Only the plain listing and per-location listings are canonical; other filter
+    // combinations point back to them to avoid duplicate-content indexing.
+    const canonicalPath = location ? `/properties?location=${encodeURIComponent(location)}` : '/properties';
+    const hasExtraFilters = Object.keys(params).some((key) => key !== 'location' && key !== 'page');
+
+    return {
+        title: place ? `Rooms & properties for rent in ${place}` : 'Rooms & properties for rent',
+        description: place
+            ? `Browse verified rooms, PGs and apartments for rent in ${place}.`
+            : 'Browse verified rooms, PGs and apartments for rent.',
+        alternates: { canonical: absoluteUrl(canonicalPath) },
+        robots: hasExtraFilters || page > 1 ? { index: false, follow: true } : undefined,
+    };
+}
+
+export default async function PropertiesPage({ searchParams }: PageProps) {
     const resolvedParams = await searchParams;
 
-    // Fetch properties and field definitions in parallel
+    // Fetch properties and field definitions in parallel. Filters are optional:
+    // if they fail to load, the listing is still shown without them.
     const [propertiesData, fieldDefinitions] = await Promise.all([
         propertyService.getPublicProperties(resolvedParams),
-        propertyService.getFieldDefinitions('property')
+        propertyService.getFieldDefinitions('property').catch((error: unknown): FieldDefinition[] => {
+            console.error('Failed to load filter definitions', error);
+            return [];
+        }),
     ]);
 
     const { data: properties, meta } = propertiesData;
 
-    const locationParam = resolvedParams?.location;
-    const locationQuery = Array.isArray(locationParam) ? locationParam[0] : locationParam;
-
-    // Helper: Format location slug (kakkanad-kochi -> Kakkanad, Kochi)
-    const formatLocation = (slug: string) => {
-        return slug
-            .split('-')
-            .map(word => word.charAt(0).toUpperCase() + word.slice(1))
-            .join(' ');
-    };
-
-    const locationDisplay = locationQuery ? formatLocation(locationQuery) : null;
+    const locationQuery = firstValue(resolvedParams?.location);
+    const locationDisplay = locationQuery ? humanizeSlug(locationQuery) : null;
     // Compact Header Logic
     const heading = locationDisplay ? `Properties in ${locationDisplay}` : 'Available Properties';
-
-    // Dynamic subtext based on total count
-    const subtext = locationDisplay
-        ? `Explore rentals in ${locationDisplay}`
-        : 'Verified properties';
 
     return (
         <section className="min-h-screen pb-20 bg-background">
@@ -51,7 +65,7 @@ export default async function PropertiesPage({
                         {locationQuery && <MapPin className="text-indigo-600 flex-shrink-0" size={20} />}
                         {heading}
                         <span className="text-sm font-normal text-muted-foreground ml-1">
-                            ({meta?.total || properties.length})
+                            ({meta?.total ?? properties.length})
                         </span>
                     </h1>
                 </div>

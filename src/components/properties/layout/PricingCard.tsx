@@ -12,7 +12,6 @@ interface Props {
 
 export const PricingCard: React.FC<Props> = ({ viewModel }) => {
     const { openContact } = useContact();
-    const property = viewModel.core;
     const pricingSection = viewModel.sections[AttributeSection.Pricing];
 
     // Extract secondary pricing details if they exist

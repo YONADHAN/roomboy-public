@@ -1,53 +1,34 @@
-import { api } from '@/lib/api';
+import { api, isNotFoundError } from '@/lib/api';
 
+/** Public business contact, as returned by GET /api/v1/public/contact. */
 export interface BusinessContact {
     displayName: string;
-    description: string;
+    description?: string;
     phoneNumbers: Array<{
         label: string;
         number: string;
         isPrimary?: boolean;
     }>;
-    email: string;
-    socialLinks: Array<{
+    email?: string;
+    socialLinks?: Array<{
         platform: string;
         url: string;
     }>;
     website?: string;
 }
 
-// Fallback data if API not ready (as requested to mirror backend data strictly)
-const MOCK_CONTACT: BusinessContact = {
-    "displayName": "Joshy Broker",
-    "description": "Best Room Broker In Kochi",
-    "phoneNumbers": [
-        { "label": "Primary", "number": "9349474463", "isPrimary": true },
-        { "label": "Support", "number": "9484874884" }
-    ],
-    "email": "joshy@gmail.com",
-    "socialLinks": [
-        { "platform": "whatsapp", "url": "https://whatsapp.com" },
-        { "platform": "instagram", "url": "https://instagram.com" },
-        { "platform": "facebook", "url": "https://facebook.com" }
-    ],
-    "website": "https://roomboy.com"
-};
-
 export const contactService = {
-    getActiveContact: async (): Promise<BusinessContact> => {
+    /**
+     * Returns the active business contact configured in the admin dashboard,
+     * or null when none has been set up yet. Network/server errors are thrown
+     * so the UI can show its error state instead of fabricated details.
+     */
+    getActiveContact: async (): Promise<BusinessContact | null> => {
         try {
-            // Un-comment real API call when backend endpoint is confirmed
-            // const response = await api.get<BusinessContact>('/contact');
-            // return response;
-
-            // Simulating API delay and return
-            return new Promise((resolve) => {
-                setTimeout(() => resolve(MOCK_CONTACT), 100);
-            });
+            return await api.get<BusinessContact>('/contact', { cache: 'no-store' });
         } catch (error) {
-            console.error("Failed to fetch contact details", error);
-            // Fallback to avoid breaking UI
-            return MOCK_CONTACT;
+            if (isNotFoundError(error)) return null;
+            throw error;
         }
-    }
+    },
 };

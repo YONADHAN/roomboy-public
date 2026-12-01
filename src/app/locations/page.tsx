@@ -2,6 +2,9 @@ import { locationService } from '@/services/location.service';
 import Link from 'next/link';
 import { Metadata } from 'next';
 
+// Always render with fresh data from the API (listings change frequently).
+export const dynamic = 'force-dynamic';
+
 export async function generateMetadata(): Promise<Metadata> {
     const baseUrl = process.env.NEXT_PUBLIC_BASE_URL || 'https://roomboy.com';
     const url = `${baseUrl}/locations`;
@@ -36,7 +39,7 @@ export default async function LocationsPage() {
                 <header className="max-w-md mx-auto">
                     <h1 className="text-3xl font-bold text-neutral-900 mb-4 tracking-tight">No Locations Yet</h1>
                     <p className="text-neutral-500 mb-8">
-                        We're currently expanding! Please check back soon for properties in your area.
+                        We&apos;re currently expanding! Please check back soon for properties in your area.
                     </p>
                     <Link
                         href="/"

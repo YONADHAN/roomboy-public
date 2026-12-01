@@ -1,10 +1,10 @@
-import { PublicProperty } from '@/services/property.service';
+import { AttributeValue, PublicProperty } from '@/services/property.service';
 import { ATTRIBUTE_CONFIG, AttributeConfig, AttributeSection } from '@/config/attribute.config';
 
 // Omit icon from the interface as it is a component and not serializable
 export interface ComputedAttribute extends Omit<AttributeConfig, 'icon'> {
     key: string;
-    value: any;
+    value: AttributeValue;
 }
 
 export interface PropertySectionData {
@@ -42,34 +42,27 @@ export const createPropertyViewModel = (property: PublicProperty): PropertyViewM
         : [property.mainImage].filter(Boolean);
 
     // 3. Extract Specific Fields
-    const description = rawAttributes['description'] || '';
+    const description = typeof rawAttributes['description'] === 'string' ? rawAttributes['description'] : '';
 
     // Video normalization
     const rawVideoUrl = rawAttributes['youtube_link'] || rawAttributes['video_url'];
     let video: PropertyViewModel['video'] | undefined;
 
+    // Only YouTube videos with a well-formed id are embedded: arbitrary URLs must never
+    // end up in an <iframe src>.
     if (rawVideoUrl && typeof rawVideoUrl === 'string') {
-        let embedUrl = rawVideoUrl;
-        let type: 'youtube' | 'other' = 'other';
-        let thumbnailUrl: string | undefined;
-
-        // Simple YouTube parsing
-        if (rawVideoUrl.includes('youtube.com') || rawVideoUrl.includes('youtu.be')) {
-            type = 'youtube';
-            const videoIdMatch = rawVideoUrl.match(/(?:v=|youtu\.be\/|\/embed\/)([^&?]+)/);
-            if (videoIdMatch && videoIdMatch[1]) {
-                const videoId = videoIdMatch[1];
-                embedUrl = `https://www.youtube.com/embed/${videoId}?autoplay=1&rel=0`;
-                thumbnailUrl = `https://img.youtube.com/vi/${videoId}/maxresdefault.jpg`;
-            }
+        const videoIdMatch = rawVideoUrl.match(
+            /^https?:\/\/(?:www\.|m\.)?(?:youtube\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
+        );
+        if (videoIdMatch) {
+            const videoId = videoIdMatch[1];
+            video = {
+                type: 'youtube',
+                url: rawVideoUrl,
+                embedUrl: `https://www.youtube-nocookie.com/embed/${videoId}?autoplay=1&rel=0`,
+                thumbnailUrl: `https://img.youtube.com/vi/${videoId}/hqdefault.jpg`,
+            };
         }
-
-        video = {
-            type,
-            url: rawVideoUrl,
-            embedUrl,
-            thumbnailUrl
-        };
     }
 
     // 4. Extract Highlights (to be shown in Hero Right)
@@ -120,7 +113,8 @@ export const createPropertyViewModel = (property: PublicProperty): PropertyViewM
         }
 
         // Prepare serializable attribute
-        const { icon, ...serializableConfig } = config;
+        const { icon: _icon, ...serializableConfig } = config;
+        void _icon; // Icons are components and cannot be passed to client components.
         const computedAttr: ComputedAttribute = {
             key,
             value,
